@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.10] - 2026-11-30
+
+### Changed
+
+- **Breaking:** `sessionEvents()->beginIdentityVerification()` is removed. The
+  API no longer accepts the `begin_identity_verification` event. Use
+  `identityVerificationInitiated()` instead; the arguments are the same.
+
+### Added
+
+- `sessionEvents()->identityVerificationInitiated()`,
+  `identityVerificationInProgress()`, and `identityVerificationCompleted()` record
+  the visitor starting, moving through, and finishing identity verification. Each
+  takes the session UUID and an optional `$meta` payload, and sets the session's
+  `last_step`.
+
 ## [0.0.9] - 2026-11-28
 
 ### Fixed

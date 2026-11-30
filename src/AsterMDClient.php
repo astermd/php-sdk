@@ -222,7 +222,7 @@ final class AsterMDClient
      *
      * Call `sessionEvents()->pageView()` on every storefront page the visitor opens
      * so the session records where they are (its `last_page`), and
-     * `beginIdentityVerification()` when they start identity verification. Other
+     * the `identityVerification*()` methods as they go through identity verification. Other
      * journey events are recorded by the cart, intake, and checkout resources.
      *
      * @return \AsterMD\Sdk\Resource\SessionEvents

@@ -441,11 +441,13 @@ Each session's read-model from `view()` carries `last_page` (`{type, path, produ
 | Method                                                                                                  | HTTP | Path                                     |
 | ------------------------------------------------------------------------------------------------------- | ---- | ---------------------------------------- |
 | `pageView(string $session, PageType $type, string $path, array $page = [], array $meta = []): Response` | POST | `/v1/sales/session-events/create`        |
-| `beginIdentityVerification(string $session, array $meta = []): Response`                                | POST | `/v1/sales/session-events/create`        |
+| `identityVerificationInitiated(string $session, array $meta = []): Response`                            | POST | `/v1/sales/session-events/create`        |
+| `identityVerificationInProgress(string $session, array $meta = []): Response`                           | POST | `/v1/sales/session-events/create`        |
+| `identityVerificationCompleted(string $session, array $meta = []): Response`                            | POST | `/v1/sales/session-events/create`        |
 | `list(array $query = []): Response`                                                                     | GET  | `/v1/sales/session-events/list`          |
 | `view(string $id): Response`                                                                            | GET  | `/v1/sales/session-events/view/{id}`     |
 
-`pageView()` records a `page_view`: `$page` may add `url`, `title`, `referrer`, and `product_id`. `beginIdentityVerification()` records the start of identity verification. `$meta` is stored with the event as sent. `list()` takes `page`, `limit`, `search` (matches the session UUID), `sort_by`, and `sort_order`.
+`pageView()` records a `page_view`: `$page` may add `url`, `title`, `referrer`, and `product_id`. `identityVerificationInitiated()`, `identityVerificationInProgress()`, and `identityVerificationCompleted()` record the visitor starting, moving through, and finishing identity verification; each sets the session's `last_step`. `$meta` is stored with the event as sent. `list()` takes `page`, `limit`, `search` (matches the session UUID), `sort_by`, and `sort_order`.
 
 `PageType` enum values: `Home`, `Product`, `Cart`, `Intake`, `Checkout`, `Upsell`, `ThankYou`, `Cms` (terms, privacy, about pages), `Other`.
 

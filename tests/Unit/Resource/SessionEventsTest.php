@@ -10,6 +10,7 @@ use AsterMD\Sdk\Http\UrlBuilder;
 use AsterMD\Sdk\Resource\SessionEvents;
 use AsterMD\Sdk\Tests\Support\MockHttpClient;
 use Nyholm\Psr7\Factory\Psr17Factory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class SessionEventsTest extends TestCase
@@ -89,11 +90,24 @@ final class SessionEventsTest extends TestCase
         );
     }
 
-    public function testBeginIdentityVerificationPostsEventWithoutPage(): void
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function identityVerificationEvents(): array
+    {
+        return [
+            'initiated' => ['identityVerificationInitiated', 'identity_verification_initiated'],
+            'inprogress' => ['identityVerificationInProgress', 'identity_verification_inprogress'],
+            'completed' => ['identityVerificationCompleted', 'identity_verification_completed'],
+        ];
+    }
+
+    #[DataProvider('identityVerificationEvents')]
+    public function testIdentityVerificationPostsEventWithoutPageOrMeta(string $method, string $event): void
     {
         $this->http->enqueue(201, '{"success":true,"message":"ok","data":{},"meta":{}}');
 
-        $this->resource->beginIdentityVerification('sess-uuid');
+        $this->resource->{$method}('sess-uuid');
 
         $req = $this->http->lastRequest();
         self::assertSame('POST', $req->getMethod());
@@ -101,20 +115,22 @@ final class SessionEventsTest extends TestCase
             'https://api.astermd.com/v1/sales/session-events/create',
             (string) $req->getUri(),
         );
+        self::assertSame('Bearer jwt', $req->getHeaderLine('Authorization'));
         self::assertJsonStringEqualsJsonString(
-            '{"session":"sess-uuid","event":"begin_identity_verification"}',
+            '{"session":"sess-uuid","event":"' . $event . '"}',
             (string) $req->getBody(),
         );
     }
 
-    public function testBeginIdentityVerificationForwardsMetaAsObject(): void
+    #[DataProvider('identityVerificationEvents')]
+    public function testIdentityVerificationForwardsMetaAsObject(string $method, string $event): void
     {
         $this->http->enqueue(201, '{"success":true,"message":"ok","data":{},"meta":{}}');
 
-        $this->resource->beginIdentityVerification('sess-uuid', ['method' => 'ssn']);
+        $this->resource->{$method}('sess-uuid', ['method' => 'ssn']);
 
         self::assertJsonStringEqualsJsonString(
-            '{"session":"sess-uuid","event":"begin_identity_verification","meta":{"method":"ssn"}}',
+            '{"session":"sess-uuid","event":"' . $event . '","meta":{"method":"ssn"}}',
             (string) $this->http->lastRequest()->getBody(),
         );
     }
