@@ -12,16 +12,18 @@ use AsterMD\Sdk\Response;
  *
  * Session events are rows of an append-only log tied to a session UUID. Most
  * journey events are recorded for you as a side effect of other calls (cart,
- * intake, and checkout operations); this resource records the two that only your
+ * intake, and checkout operations); this resource records the four that only your
  * storefront can observe:
  *
  *  - **Page views** — call {@see self::pageView()} on every page the visitor
  *    opens. The latest one becomes the session's `last_page`, which shows where a
  *    visitor who drops off left. A page view counts as activity for abandonment
  *    tracking but does not move the session's funnel step.
- *  - **Identity verification start** — call
- *    {@see self::beginIdentityVerification()} when the visitor starts verifying
- *    their identity.
+ *  - **Identity verification** — call {@see self::identityVerificationInitiated()}
+ *    when the visitor starts verifying their identity,
+ *    {@see self::identityVerificationInProgress()} as they move through its steps,
+ *    and {@see self::identityVerificationCompleted()} when they finish. Each sets
+ *    the session's `last_step`.
  *
  * ```php
  * use AsterMD\Sdk\Enum\PageType;
@@ -75,16 +77,17 @@ final class SessionEvents extends AbstractResource
     }
 
     /**
-     * Records a `begin_identity_verification` event: the visitor started verifying their identity.
+     * Records an `identity_verification_initiated` event: the visitor started verifying their identity.
      *
      * Call this once, when the visitor opens the identity-verification step of
-     * your flow. Pass any context you want kept with the event in `$meta` (for
-     * example the verification method chosen); the server stores it as sent.
-     * Inspect `$response->data()` for the recorded event.
+     * your flow.
+     * Pass any context you want kept with the event in `$meta` (for example
+     * the verification method chosen, `['method' => 'ssn']`); the server stores it as sent. The event also sets the
+     * session's `last_step`. Inspect `$response->data()` for the recorded event.
      *
      * @param string               $session the session UUID to record the event against
-     * @param array<string, mixed> $meta    optional event payload (e.g. `['method' => 'ssn']`), stored with
-     *                                      the event as sent; omitted from the request when empty
+     * @param array<string, mixed> $meta    optional event payload, stored with the event as sent;
+     *                                      omitted from the request when empty
      *
      * @return Response the created-event envelope (HTTP 201); `data()` contains the new session-event record
      *
@@ -92,9 +95,57 @@ final class SessionEvents extends AbstractResource
      * @throws \AsterMD\Sdk\Exception\ApiException        on a non-2xx response from the server
      * @throws \AsterMD\Sdk\Exception\TransportException  on a network-level failure
      */
-    public function beginIdentityVerification(string $session, array $meta = []): Response
+    public function identityVerificationInitiated(string $session, array $meta = []): Response
     {
-        return $this->create(['session' => $session, 'event' => 'begin_identity_verification'], $meta);
+        return $this->create(['session' => $session, 'event' => 'identity_verification_initiated'], $meta);
+    }
+
+    /**
+     * Records an `identity_verification_inprogress` event: the visitor moved through a step of identity verification.
+     *
+     * Call this each time the visitor advances to another step of identity
+     * verification, after {@see self::identityVerificationInitiated()}.
+     * Pass any context you want kept with the event in `$meta` (for example
+     * the step reached, `['step' => 2]`); the server stores it as sent. The event also sets the
+     * session's `last_step`. Inspect `$response->data()` for the recorded event.
+     *
+     * @param string               $session the session UUID to record the event against
+     * @param array<string, mixed> $meta    optional event payload, stored with the event as sent;
+     *                                      omitted from the request when empty
+     *
+     * @return Response the created-event envelope (HTTP 201); `data()` contains the new session-event record
+     *
+     * @throws \AsterMD\Sdk\Exception\ValidationException if the session UUID is malformed
+     * @throws \AsterMD\Sdk\Exception\ApiException        on a non-2xx response from the server
+     * @throws \AsterMD\Sdk\Exception\TransportException  on a network-level failure
+     */
+    public function identityVerificationInProgress(string $session, array $meta = []): Response
+    {
+        return $this->create(['session' => $session, 'event' => 'identity_verification_inprogress'], $meta);
+    }
+
+    /**
+     * Records an `identity_verification_completed` event: the visitor finished identity verification.
+     *
+     * Call this once, when the visitor completes the identity-verification step
+     * of your flow.
+     * Pass any context you want kept with the event in `$meta` (for example
+     * the outcome, `['method' => 'ssn']`); the server stores it as sent. The event also sets the
+     * session's `last_step`. Inspect `$response->data()` for the recorded event.
+     *
+     * @param string               $session the session UUID to record the event against
+     * @param array<string, mixed> $meta    optional event payload, stored with the event as sent;
+     *                                      omitted from the request when empty
+     *
+     * @return Response the created-event envelope (HTTP 201); `data()` contains the new session-event record
+     *
+     * @throws \AsterMD\Sdk\Exception\ValidationException if the session UUID is malformed
+     * @throws \AsterMD\Sdk\Exception\ApiException        on a non-2xx response from the server
+     * @throws \AsterMD\Sdk\Exception\TransportException  on a network-level failure
+     */
+    public function identityVerificationCompleted(string $session, array $meta = []): Response
+    {
+        return $this->create(['session' => $session, 'event' => 'identity_verification_completed'], $meta);
     }
 
     /**
@@ -120,7 +171,7 @@ final class SessionEvents extends AbstractResource
     /**
      * Fetches a single session event by its ID.
      *
-     * Use the `_id` returned by {@see self::pageView()}, {@see self::beginIdentityVerification()},
+     * Use the `_id` returned by {@see self::pageView()}, the identity-verification methods,
      * or {@see self::list()}. Inspect `$response->data()` for the event record:
      * `session`, `event`, `meta`, `channel_id`, and `created_at`.
      *
