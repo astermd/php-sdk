@@ -94,6 +94,9 @@ final class IntakeSubmissions extends AbstractResource
      *                           `file`, `rating`), and a `value` list; each value holds a `value` plus, for
      *                           choice/file fields, an optional `label`/`url`. An empty array sends `[]`.
      * @param array{page: int, total: int}|null $progress optional multi-page position; sent only when provided
+     * @param string|null $followUpToken optional follow-up token; sent as the `follow_up_token` query parameter
+     *                                   when non-empty, omitted when null or `''`. It is part of the request URL,
+     *                                   which debug logging records verbatim.
      *
      * @return Response the created intake-submission envelope; `data()` contains the new record details
      *
@@ -101,7 +104,7 @@ final class IntakeSubmissions extends AbstractResource
      * @throws \AsterMD\Sdk\Exception\ApiException        on a non-2xx response from the server
      * @throws \AsterMD\Sdk\Exception\TransportException  on a network-level failure
      */
-    public function create(string $session, Event $event, string $teleformId, array $data, ?array $progress = null): Response
+    public function create(string $session, Event $event, string $teleformId, array $data, ?array $progress = null, ?string $followUpToken = null): Response
     {
         $body = [
             'session' => $session,
@@ -114,7 +117,13 @@ final class IntakeSubmissions extends AbstractResource
             $body['progress'] = $progress;
         }
 
-        return $this->transport->send('sales', 'POST', '/intake-submissions/create', body: $body);
+        return $this->transport->send(
+            'sales',
+            'POST',
+            '/intake-submissions/create',
+            query: $this->followUpQuery($followUpToken),
+            body: $body,
+        );
     }
 
     /**
@@ -139,6 +148,9 @@ final class IntakeSubmissions extends AbstractResource
      *                           the full accumulated list of submitted form fields (same shape as `create()`);
      *                           replaces the stored data
      * @param array{page: int, total: int}|null $progress optional multi-page position; sent only when provided
+     * @param string|null $followUpToken optional follow-up token; sent as the `follow_up_token` query parameter
+     *                                   when non-empty, omitted when null or `''`. It is part of the request URL,
+     *                                   which debug logging records verbatim.
      *
      * @return Response the updated intake-submission envelope
      *
@@ -147,7 +159,7 @@ final class IntakeSubmissions extends AbstractResource
      * @throws \AsterMD\Sdk\Exception\ApiException        on a non-2xx response from the server
      * @throws \AsterMD\Sdk\Exception\TransportException  on a network-level failure
      */
-    public function update(string $session, Event $event, string $teleformId, array $data, ?array $progress = null): Response
+    public function update(string $session, Event $event, string $teleformId, array $data, ?array $progress = null, ?string $followUpToken = null): Response
     {
         $body = [
             'session' => $session,
@@ -165,9 +177,19 @@ final class IntakeSubmissions extends AbstractResource
             'PUT',
             '/intake-submissions/update/{session}',
             pathParams: ['session' => $session],
+            query: $this->followUpQuery($followUpToken),
             body: $body,
         );
     }
+
+    /**
+     * @return array<string, string>
+     */
+    private function followUpQuery(?string $followUpToken): array
+    {
+        return $followUpToken === null || $followUpToken === '' ? [] : ['follow_up_token' => $followUpToken];
+    }
+
     /** Smallest part size the multipart flow accepts, in bytes — the server rejects a non-final part below 5 MB. */
     public const MIN_PART_SIZE = 5 * 1024 * 1024;
 

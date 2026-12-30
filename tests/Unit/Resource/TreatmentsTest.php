@@ -76,6 +76,35 @@ final class TreatmentsTest extends TestCase
         );
     }
 
+    public function testSyncSendsOrderObjectsVerbatimAlongsideStringIds(): void
+    {
+        $this->http->enqueue(200, '{"success":true,"message":"ok","data":{},"meta":{}}');
+
+        $this->resource->sync('17de25ac-ba67-4f6e-8067-d752e800ae47', [
+            '28618',
+            [
+                'order_id' => '28465',
+                'order_type' => 'cycle',
+                'items' => [
+                    ['plan_id' => 'plan-1', 'quantity' => 1, 'unit_amount' => 19900, 'name' => 'Monthly plan'],
+                    ['product_id' => 'prod-1', 'variant_id' => 'var-1', 'quantity' => 2, 'unit_amount' => 2500],
+                ],
+                'coupon_id' => 'SAVE10',
+                'next_renewal_at' => '2027-01-30T00:00:00Z',
+                'upsell' => false,
+            ],
+        ], 'Mozilla/5.0');
+
+        self::assertJsonStringEqualsJsonString(
+            '{"session_id":"17de25ac-ba67-4f6e-8067-d752e800ae47","order_ids":["28618",'
+                . '{"order_id":"28465","order_type":"cycle","items":['
+                . '{"plan_id":"plan-1","quantity":1,"unit_amount":19900,"name":"Monthly plan"},'
+                . '{"product_id":"prod-1","variant_id":"var-1","quantity":2,"unit_amount":2500}],'
+                . '"coupon_id":"SAVE10","next_renewal_at":"2027-01-30T00:00:00Z","upsell":false}]}',
+            (string) $this->http->lastRequest()->getBody(),
+        );
+    }
+
     public function testSyncForwardsUserAgentHeader(): void
     {
         $this->http->enqueue(200, '{"success":true,"message":"ok","data":{},"meta":{}}');

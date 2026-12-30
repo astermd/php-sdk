@@ -184,6 +184,43 @@ final class IntakeSubmissionsTest extends TestCase
         self::assertStringNotContainsString('progress', (string) $this->http->lastRequest()->getBody());
     }
 
+    public function testCreateSendsFollowUpTokenAsQueryParameter(): void
+    {
+        $this->http->enqueue(200, '{"success":true,"message":"ok","data":{},"meta":{}}');
+
+        $this->resource->create('sess-uuid', Event::IntakeInitiated, 'tele-1', [], followUpToken: 'fake+token/1=');
+
+        $req = $this->http->lastRequest();
+        self::assertSame('/v1/sales/intake-submissions/create', $req->getUri()->getPath());
+        self::assertSame('follow_up_token=fake%2Btoken%2F1%3D', $req->getUri()->getQuery());
+        self::assertStringNotContainsString('follow_up_token', (string) $req->getBody());
+    }
+
+    public function testUpdateSendsFollowUpTokenAsQueryParameter(): void
+    {
+        $this->http->enqueue(200, '{"success":true,"message":"ok","data":{},"meta":{}}');
+
+        $this->resource->update('sess-uuid', Event::IntakeCompleted, 'tele-1', [], followUpToken: 'fake+token/1=');
+
+        $req = $this->http->lastRequest();
+        self::assertSame('/v1/sales/intake-submissions/update/sess-uuid', $req->getUri()->getPath());
+        self::assertSame('follow_up_token=fake%2Btoken%2F1%3D', $req->getUri()->getQuery());
+        self::assertStringNotContainsString('follow_up_token', (string) $req->getBody());
+    }
+
+    public function testFollowUpTokenOmittedWhenNullOrEmpty(): void
+    {
+        foreach ([null, ''] as $token) {
+            $this->http->enqueue(200, '{"success":true,"message":"ok","data":{},"meta":{}}');
+            $this->resource->create('sess-uuid', Event::IntakeInitiated, 'tele-1', [], followUpToken: $token);
+            self::assertSame('', $this->http->lastRequest()->getUri()->getQuery());
+
+            $this->http->enqueue(200, '{"success":true,"message":"ok","data":{},"meta":{}}');
+            $this->resource->update('sess-uuid', Event::IntakeCompleted, 'tele-1', [], followUpToken: $token);
+            self::assertSame('', $this->http->lastRequest()->getUri()->getQuery());
+        }
+    }
+
     public function testUploadFilePostsMultipartFormDataToTheSessionPath(): void
     {
         $this->http->enqueue(200, '{"success":true,"message":"ok","data":{"path":"a/b/c.jpg","name":"c.jpg","mime_type":"image/jpeg"},"meta":{}}');
