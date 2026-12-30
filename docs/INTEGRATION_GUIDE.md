@@ -456,8 +456,8 @@ Each session's read-model from `view()` carries `last_page` (`{type, path, produ
 | Method                                                                                                    | HTTP | Path                                             |
 | --------------------------------------------------------------------------------------------------------- | ---- | ------------------------------------------------ |
 | `view(string $id, string $teleformId): Response`                                                          | GET  | `/v1/sales/intake-submissions/view/{id}`         |
-| `create(string $session, Event $event, string $teleformId, array $data, ?array $progress = null): Response` | POST | `/v1/sales/intake-submissions/create`            |
-| `update(string $session, Event $event, string $teleformId, array $data, ?array $progress = null): Response` | PUT  | `/v1/sales/intake-submissions/update/{session}`  |
+| `create(string $session, Event $event, string $teleformId, array $data, ?array $progress = null, ?string $followUpToken = null): Response` | POST | `/v1/sales/intake-submissions/create`            |
+| `update(string $session, Event $event, string $teleformId, array $data, ?array $progress = null, ?string $followUpToken = null): Response` | PUT  | `/v1/sales/intake-submissions/update/{session}`  |
 | `uploadFile(string $sessionId, FileUpload $file): Response`                                               | POST | `/v1/sales/intake-submissions/upload-file/{session_id}` |
 | `initiateMultipartUpload(string $sessionId, string $fileName, string $mimeType, int $fileSize): Response` | POST | `/v1/sales/intake-submissions/upload-file-multipart/initiate/{session_id}` |
 | `uploadMultipartPart(string $uploadId, int $partNumber, FileUpload $part): Response`                      | POST | `/v1/sales/intake-submissions/upload-file-multipart/part/{upload_id}?part_number=…` |
@@ -465,7 +465,7 @@ Each session's read-model from `view()` carries `last_page` (`{type, path, produ
 | `abortMultipartUpload(string $uploadId): Response`                                                        | POST | `/v1/sales/intake-submissions/upload-file-multipart/abort/{upload_id}` |
 | `uploadLargeFile(string $sessionId, string $filePath, ?string $fileName = null, ?string $mimeType = null, int $partSize = 10485760): Response` | — | drives the four multipart calls above |
 
-`view()`'s `$id` is the **session UUID** (the submission is looked up by session + `teleform_id`). `$data` is a list of field objects (`{id, name, label, type, value[]}`). `$progress` (`{page, total}`) is optional for multi-page forms. The stored `data` and the server-derived `contact` block are **PHI** — do not log the response body.
+`view()`'s `$id` is the **session UUID** (the submission is looked up by session + `teleform_id`). `$data` is a list of field objects (`{id, name, label, type, value[]}`). `$progress` (`{page, total}`) is optional for multi-page forms. `$followUpToken` is optional on `create()` and `update()`: when non-empty it is sent as the `follow_up_token` query parameter, otherwise the parameter is omitted. The stored `data` and the server-derived `contact` block are **PHI** — do not log the response body.
 
 `Event` enum values:
 
@@ -594,6 +594,30 @@ Use `sync()` to push an order settled in an external CRM into AsterMD after sett
 `$userAgent` is required by the API. `$payment` and `$verification` are optional and
 carry the settled payment method and any identity/contact verification already
 performed by the caller.
+
+Each entry in `$orderIds` is either an external order ID string or an array describing
+the order; the two may be mixed in one call:
+
+```php
+$client->treatments()->sync($session, [
+    '28618',
+    [
+        'order_id'        => '28465',
+        'order_type'      => 'cycle',          // or 'straight_sale'
+        'items'           => [
+            [
+                'plan_id'     => 'your-plan-id', // and/or product_id, variant_id
+                'quantity'    => 1,
+                'unit_amount' => 19900,          // cents: $199.00
+                'name'        => 'Monthly plan', // optional
+            ],
+        ],
+        'coupon_id'       => 'your-coupon-id',       // optional
+        'next_renewal_at' => '2027-01-30T00:00:00Z', // optional
+        'upsell'          => false,                  // optional
+    ],
+], $_SERVER['HTTP_USER_AGENT']);
+```
 
 ### `doctorsNetworks()`
 
@@ -1032,7 +1056,8 @@ carry PII and PHI.
 > URLs, non-sensitive headers, and the bodies of every non-patient endpoint —
 > which includes contact details on `opportunities/*`. Treat the log destination
 > as sensitive, and apply the same access controls and retention rules you would
-> to any other store of customer data. Never commit log files to version control.
+> to any other store of customer data. URLs include query parameters, so a
+> `follow_up_token` passed to `intakeSubmissions()` is logged as sent. Never commit log files to version control.
 
 ### Parameters
 

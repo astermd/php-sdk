@@ -104,8 +104,10 @@ final class Treatments extends AbstractResource
      *
      * Use this endpoint when orders have been processed by a third-party aggregator
      * and you need the AsterMD EMR to reflect them. The `$session` UUID ties the imported orders to the prospect's
-     * journey. Each string in `$orderIds` is the external CRM order identifier as
-     * issued by the payment aggregator. Inspect `$response->data()` for the created
+     * journey. Each entry in `$orderIds` is either the external CRM order identifier
+     * as issued by the payment aggregator, or an array describing the order: its
+     * `order_id`, its `order_type`, and the `items` bought. The two forms may be mixed.
+     * `unit_amount` is in cents (`19900` is $199.00). Inspect `$response->data()` for the created
      * treatment records.
      *
      * `$userAgent` attributes the import to the visitor's browser: it is forwarded
@@ -124,7 +126,22 @@ final class Treatments extends AbstractResource
      * verified `value`.
      *
      * @param string        $session      the session UUID to associate with the imported orders
-     * @param list<string>  $orderIds     list of external CRM order identifiers to import
+     * @param list<string|array{
+     *     order_id: string,
+     *     order_type: 'cycle'|'straight_sale',
+     *     items: list<array{
+     *         plan_id?: string,
+     *         product_id?: string,
+     *         variant_id?: string,
+     *         quantity: int,
+     *         unit_amount: int,
+     *         name?: string
+     *     }>,
+     *     coupon_id?: string,
+     *     next_renewal_at?: string,
+     *     upsell?: bool
+     * }> $orderIds the orders to import, each an external CRM order identifier or an order
+     *              array; `unit_amount` is in cents
      * @param string        $userAgent    the visitor's browser User-Agent to forward as the required
      *                                    `User-Agent` header (e.g. `$_SERVER['HTTP_USER_AGENT']`)
      * @param string|null   $utmSource    optional marketing attribution source (e.g. `google`, `facebook`);

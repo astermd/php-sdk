@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.11] - 2026-12-30
+
+### Added
+
+- `intakeSubmissions()->create()` and `update()` take an optional last argument
+  `?string $followUpToken`. When non-empty it is sent as the `follow_up_token`
+  query parameter; otherwise the parameter is omitted.
+
+### Changed
+
+- `treatments()->sync()` documents `$orderIds` entries as either an order ID
+  string or an order array (`order_id`, `order_type`, `items`, and optional
+  `coupon_id`, `next_renewal_at`, `upsell`). `unit_amount` is in cents. The type
+  annotation is wider; runtime behaviour is unchanged.
+
 ## [0.0.10] - 2026-11-30
 
 ### Changed

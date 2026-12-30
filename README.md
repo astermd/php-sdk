@@ -67,6 +67,11 @@ $client->treatments()->create([
 ]);
 ```
 
+`intakeSubmissions()->create()` and `update()` also take an optional `followUpToken`.
+If your orders settle in an external CRM, use `treatments()->sync()` instead of step 5;
+it accepts order IDs or full order arrays (amounts in cents). See
+`docs/INTEGRATION_GUIDE.md` for both.
+
 Credentials are issued from your AsterMD dashboard, which is also where the full
 API reference lives. Load the secret from an environment variable or a secrets
 manager — never commit it.
